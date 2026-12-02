@@ -22,8 +22,10 @@ function fixture(options: FixtureOptions = {}) {
 	let active = [...(options.active ?? coreTools)];
 	const changes: string[][] = [];
 	const notices: string[] = [];
+	let sent: { text: string; options: { deliverAs: string; expandPromptTemplates: boolean } } | undefined;
 	const registrations = new Map<string, { type: string; default?: boolean | string }>();
 	const handlers = new Map<string, (...args: unknown[]) => unknown>();
+	const shortcuts = new Map<string, { description: string; handler: () => Promise<void> }>();
 	const available = options.available ?? [...coreTools, ...readonlyTools, "anchor_grep", "replace"];
 	const pi = {
 		registerFlag(name: string, definition: { type: string; default?: boolean | string }) {
@@ -33,6 +35,12 @@ function fixture(options: FixtureOptions = {}) {
 			return name === flagName && options.flag !== undefined ? options.flag : registrations.get(name)?.default;
 		},
 		registerCommand() {},
+		async sendUserMessage(text: string, options: { deliverAs: string; expandPromptTemplates: boolean }) {
+			sent = { text, options };
+		},
+		registerShortcut(key: string, shortcut: { description: string; handler: () => Promise<void> }) {
+			shortcuts.set(key, shortcut);
+		},
 		on(name: string, handler: (...args: unknown[]) => unknown) { handlers.set(name, handler); },
 		getActiveTools: () => [...active],
 		getAllTools: () => available.map((name) => ({ name })),
@@ -59,7 +67,8 @@ function fixture(options: FixtureOptions = {}) {
 		getContextUsage: () => undefined,
 	} as unknown as ExtensionContext;
 	return {
-		registrations, changes, notices,
+		registrations, changes, notices, shortcuts,
+		get sent() { return sent; },
 		get active() { return active; },
 		setGlobal(value: Record<string, unknown>) { global = value; },
 		deactivate(name: string) { active = active.filter((tool) => tool !== name); },
@@ -67,6 +76,20 @@ function fixture(options: FixtureOptions = {}) {
 		async stop() { await handlers.get("session_shutdown")?.({ reason: "quit" }, ctx); },
 	};
 }
+
+test("Ctrl+Shift+U sends /undo as a follow-up message", async () => {
+	const f = fixture();
+	try {
+		const shortcut = f.shortcuts.get("ctrl+shift+u");
+		assert.ok(shortcut);
+		assert.equal(shortcut.description, "Undo last workspace-history operation (/undo)");
+		await shortcut.handler();
+		assert.deepEqual(f.sent, {
+			text: "/undo",
+			options: { deliverAs: "followUp", expandPromptTemplates: true },
+		});
+	} finally { await f.stop(); }
+});
 
 test("read-only activation is off for every preset, and configuration accepts only booleans", () => {
 	for (const preset of PRESET_NAMES) assert.equal(resolveConfigDetailed({ global: { preset } }).config.readonlyTools, false);

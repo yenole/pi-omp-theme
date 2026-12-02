@@ -1,4 +1,5 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { Key } from "@earendil-works/pi-tui";
 import type { StatusSnapshot } from "../domain/status.js";
 import { noteThinkingEvent } from "../features/messages/thinking-timing.js";
 import { closeActiveBatch } from "../features/tools/boxed/batch.js";
@@ -59,6 +60,12 @@ export default function piOmpThemeExtension(pi: ExtensionAPI): void {
 	});
 	// ASCII markers stay opt-in; unicode markers are the default.
 	pi.registerFlag("pi-omp-theme-ascii", { type: "boolean", description: "Use ASCII pi-omp-theme markers" });
+	pi.registerShortcut(Key.ctrlShift("u"), {
+		description: "Undo last workspace-history operation (/undo)",
+		handler: async () => {
+			await pi.sendUserMessage("/undo", { deliverAs: "followUp", expandPromptTemplates: true });
+		},
+	});
 	const coordinator = createPiOmpThemeSessionCoordinator(pi, compatibilityTestHooks);
 	registerPiOmpThemeCommand(pi, coordinator.app);
 	pi.on("session_start", async (event, ctx) => {

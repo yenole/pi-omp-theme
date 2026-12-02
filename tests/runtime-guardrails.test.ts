@@ -416,6 +416,7 @@ function lifecycleHandlers(): Map<string, (...args: unknown[]) => unknown> {
 	const pi = {
 		registerFlag() {},
 		registerCommand() {},
+		registerShortcut() {},
 		on(name: string, handler: (...args: unknown[]) => unknown) {
 			handlers.set(name, handler);
 		},
