@@ -88,6 +88,7 @@ test("Ctrl+Shift+U sends /undo as a follow-up message", async () => {
 			text: "/undo",
 			options: { deliverAs: "followUp", expandPromptTemplates: true },
 		});
+		assert.equal(f.shortcuts.has("ctrl+alt+u"), false);
 	} finally { await f.stop(); }
 });
 

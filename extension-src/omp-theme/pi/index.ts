@@ -60,11 +60,12 @@ export default function piOmpThemeExtension(pi: ExtensionAPI): void {
 	});
 	// ASCII markers stay opt-in; unicode markers are the default.
 	pi.registerFlag("pi-omp-theme-ascii", { type: "boolean", description: "Use ASCII pi-omp-theme markers" });
+	const undoWorkspaceHistory = async () => {
+		await pi.sendUserMessage("/undo", { deliverAs: "followUp", expandPromptTemplates: true });
+	};
 	pi.registerShortcut(Key.ctrlShift("u"), {
 		description: "Undo last workspace-history operation (/undo)",
-		handler: async () => {
-			await pi.sendUserMessage("/undo", { deliverAs: "followUp", expandPromptTemplates: true });
-		},
+		handler: undoWorkspaceHistory,
 	});
 	const coordinator = createPiOmpThemeSessionCoordinator(pi, compatibilityTestHooks);
 	registerPiOmpThemeCommand(pi, coordinator.app);
